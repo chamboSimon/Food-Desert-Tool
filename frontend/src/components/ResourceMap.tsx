@@ -17,6 +17,7 @@ export default function ResourceMap({
   longitude,
   resources,
 }: ResourceMapProps) {
+  // MapLibre needs the actual DOM element where it will draw the map.
   const mapContainerRef =
     useRef<HTMLDivElement | null>(null);
 
@@ -27,6 +28,7 @@ export default function ResourceMap({
     }
 
 
+    // The import can finish after this effect is cleaned up; this flag prevents creating a stale map.
     let cancelled = false;
 
     let mapInstance:
@@ -35,6 +37,7 @@ export default function ResourceMap({
 
 
     async function createMap() {
+      // Load the browser-based map library inside the effect, once the component has mounted.
       const maplibre = await import(
         "maplibre-gl"
       );
@@ -48,6 +51,7 @@ export default function ResourceMap({
       }
 
 
+      // Use the worker files served from public/maplibre, copied by the predev/prebuild script.
       maplibre.setWorkerUrl(
         "/maplibre/maplibre-gl-worker.mjs"
       );
@@ -59,6 +63,7 @@ export default function ResourceMap({
         style:
           "https://tiles.openfreemap.org/styles/bright",
 
+        // MapLibre expects longitude first, then latitude.
         center: [
           longitude,
           latitude,
@@ -77,9 +82,7 @@ export default function ResourceMap({
       );
 
 
-      // --------------------------------
-      // Selected location popup
-      // --------------------------------
+      // Build popup content as DOM nodes so labels are treated as text.
 
       const userPopupContent =
         document.createElement("div");
@@ -95,9 +98,7 @@ export default function ResourceMap({
       );
 
 
-      // --------------------------------
-      // Selected location marker
-      // --------------------------------
+      // Give the selected location a distinct blue marker so it stands out from food resources.
 
       const userMarkerElement =
         document.createElement("div");
@@ -138,9 +139,7 @@ export default function ResourceMap({
         .addTo(map);
 
 
-      // --------------------------------
-      // Map bounds
-      // --------------------------------
+      // Start the visible bounds at the selected location, then expand them for each resource.
 
       const bounds =
         new maplibre.LngLatBounds(
@@ -149,9 +148,7 @@ export default function ResourceMap({
         );
 
 
-      // --------------------------------
-      // Resource markers
-      // --------------------------------
+      // Each resource gets a category-colored marker and a popup with the available details.
 
       for (const resource of resources) {
         const popup =
@@ -161,6 +158,7 @@ export default function ResourceMap({
         const title =
           document.createElement("strong");
 
+        // textContent keeps resource names from being interpreted as HTML.
         title.textContent =
           resource.name;
 
@@ -254,9 +252,7 @@ export default function ResourceMap({
       }
 
 
-      // --------------------------------
-      // Fit all markers on screen
-      // --------------------------------
+      // Include every marker with room around the edges; keep the default view when no resources exist.
 
       if (resources.length > 0) {
         map.fitBounds(bounds, {
@@ -270,6 +266,7 @@ export default function ResourceMap({
     createMap();
 
 
+    // Remove the old map and its listeners when inputs change or the component unmounts.
     return () => {
       cancelled = true;
 
@@ -385,6 +382,7 @@ function formatResourceType(
 }
 
 
+// Keep category colors aligned with the map legend so the markers are easy to interpret.
 function getMarkerColor(
   type: NearbyResource["resourceType"]
 ) {

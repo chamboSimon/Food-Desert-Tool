@@ -1,4 +1,5 @@
 "use client";
+// This page uses browser location access and interactive state, so it runs as a client component.
 import ResourceMap from "@/components/ResourceMap";
 
 import { useState } from "react";
@@ -12,12 +13,14 @@ type Coordinates = {
   longitude: number;
 };
 
+// A fixed location makes the mock-data demo repeatable without needing browser location permission.
 const TEST_LOCATION: Coordinates = {
   latitude: 34.22,
   longitude: -92.05,
 };
 
 export default function Home() {
+  // Keep the selected location, API results, and request status in state so the UI updates together.
   const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
 
   const [foodAccess, setFoodAccess] = useState<FoodAccessResult | null>(null);
@@ -33,6 +36,7 @@ export default function Home() {
     setError(null);
 
     try {
+      // These lookups use the same coordinates but do not depend on each other, so start both at once.
       const [foodAccessResult, nearbyResources] = await Promise.all([
         getFoodAccess(location.latitude, location.longitude),
 
@@ -41,6 +45,7 @@ export default function Home() {
         }),
       ]);
 
+      // Only publish the new results after both requests succeed, keeping them tied to one location.
       setCoordinates(location);
       setFoodAccess(foodAccessResult);
       setResources(nearbyResources);
@@ -51,6 +56,7 @@ export default function Home() {
         setError("Something went wrong while searching.");
       }
 
+      // Clear previous results so a failed search does not leave an old classification or resource list.
       setFoodAccess(null);
       setResources([]);
     } finally {
@@ -65,6 +71,7 @@ export default function Home() {
   function useCurrentLocation() {
     setError(null);
 
+    // Browsers restrict location access to secure pages (including localhost during development).
     if (!window.isSecureContext) {
       setError("Location access requires a secure connection or localhost.");
       return;
@@ -100,6 +107,7 @@ export default function Home() {
 
         console.log("Geolocation error message:", geolocationError.message);
 
+        // Translate browser error codes into messages that explain how the user can recover.
         switch (geolocationError.code) {
           case 1:
             setError(
@@ -125,6 +133,7 @@ export default function Home() {
       },
 
       {
+        // Allow a recent cached position and avoid requiring high accuracy for this area-level search.
         enableHighAccuracy: false,
         timeout: 20000,
         maximumAge: 60000,
@@ -325,6 +334,7 @@ export default function Home() {
   );
 }
 
+// Turn the API category codes into readable labels for the resource cards.
 function formatResourceType(type: NearbyResource["resourceType"]) {
   switch (type) {
     case "FOOD_PANTRY":

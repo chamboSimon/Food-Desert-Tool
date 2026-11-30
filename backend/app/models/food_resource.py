@@ -49,6 +49,7 @@ class FoodResource(Base):
         nullable=True,
     )
 
+    # Plain coordinates are returned to the map; the geography point below is used for spatial queries.
     latitude: Mapped[float] = mapped_column(
         Float,
         nullable=False,

@@ -5,11 +5,13 @@ import type {
 } from "@/types/api";
 
 
+// Keep the backend address in one place, with a local default for development.
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ??
   "http://127.0.0.1:8000";
 
 
+// Ask the backend which stored food-access area covers the selected point.
 export async function getFoodAccess(
   latitude: number,
   longitude: number
@@ -24,6 +26,7 @@ export async function getFoodAccess(
   );
 
   if (!response.ok) {
+    // Missing coverage means the dataset cannot classify this location.
     if (response.status === 404) {
       throw new Error(
         "No food-access data covers this location."
@@ -46,6 +49,7 @@ type NearbyResourceOptions = {
 };
 
 
+// Share request construction here so UI components only need coordinates and optional filters.
 export async function getNearbyResources(
   latitude: number,
   longitude: number,

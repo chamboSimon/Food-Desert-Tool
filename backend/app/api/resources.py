@@ -52,6 +52,8 @@ def get_nearby_resources(
         Query(ge=1, le=100),
     ] = 50,
 ):
+    # Geography lets PostGIS measure distances on the earth in meters instead of coordinate degrees.
+    # Like the map, ST_MakePoint expects longitude before latitude.
     user_location = cast(
         func.ST_SetSRID(
             func.ST_MakePoint(
@@ -66,6 +68,7 @@ def get_nearby_resources(
         ),
     )
 
+    # The UI works in miles, while the spatial query expects meters.
     radius_meters = radius * METERS_PER_MILE
 
     distance_meters = func.ST_Distance(
@@ -73,6 +76,8 @@ def get_nearby_resources(
         user_location,
     )
 
+    # Exclude inactive listings and let the database filter by radius before returning records.
+    # These are geographic distances, not road routes or travel times.
     statement = (
         select(
             FoodResource,
@@ -88,11 +93,13 @@ def get_nearby_resources(
         )
     )
 
+    # Apply the category filter only when requested; otherwise include all supported resource types.
     if resource_type is not None:
         statement = statement.where(
             FoodResource.resource_type == resource_type
         )
 
+    # Return the nearest matches first and cap the response size.
     statement = (
         statement
         .order_by(distance_meters)
@@ -103,6 +110,7 @@ def get_nearby_resources(
 
     results = []
 
+    # Convert distances back to miles and shape each record for the frontend.
     for resource, distance in rows:
         results.append(
             NearbyResourceResponse(

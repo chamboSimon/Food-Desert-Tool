@@ -42,7 +42,8 @@ class FoodAccessArea(Base):
         default=False,
     )
 
-    # Flag indicating if the area is a food swamp
+    # Store the area boundary so the API can check whether a selected point falls inside it.
+    # A multipolygon supports areas made up of separate pieces.
     geometry: Mapped[Any] = mapped_column(
         Geometry(
             geometry_type="MULTIPOLYGON",

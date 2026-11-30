@@ -29,6 +29,7 @@ def get_food_access(
     ],
     db: DbSession,
 ):
+    # PostGIS uses longitude first. SRID 4326 identifies these as standard GPS coordinates.
     user_point = func.ST_SetSRID(
         func.ST_MakePoint(
             lng,
@@ -37,6 +38,8 @@ def get_food_access(
         4326,
     )
 
+    # Look up the stored area classification rather than calculating a new one from nearby resources.
+    # ST_Covers includes points on an area boundary; the ID order gives a consistent first match.
     statement = (
         select(FoodAccessArea)
         .where(
@@ -51,12 +54,14 @@ def get_food_access(
 
     area = db.scalars(statement).first()
 
+    # No matching area means unknown coverage, not proof that food access is adequate.
     if area is None:
         raise HTTPException(
             status_code=404,
             detail="No food-access data covers this location.",
         )
 
+    # Map database field names to the camelCase response expected by the frontend.
     return FoodAccessResponse(
         isFoodDesert=area.is_food_desert,
         classification=area.classification,

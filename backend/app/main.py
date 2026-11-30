@@ -13,6 +13,7 @@ app = FastAPI(
 )
 
 
+# Allow the local frontend to call this API from a different development port.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
@@ -22,6 +23,7 @@ app.add_middleware(
 )
 
 
+# Register the two lookups used by the main search page.
 app.include_router(food_access_router)
 app.include_router(resources_router)
 
@@ -45,6 +47,7 @@ def health_check():
 def database_health_check():
     try:
         with engine.connect() as connection:
+            # Check the database connection and report whether the PostGIS extension is installed.
             database_name = connection.execute(
                 text("SELECT current_database();")
             ).scalar_one()
