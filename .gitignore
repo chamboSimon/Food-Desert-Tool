@@ -18,3 +18,51 @@ frontend/out/
 .DS_Store
 Thumbs.db
 .vscode/
+
+
+# ==================================
+# PRIVATE ENVIRONMENT VARIABLES
+# ==================================
+.env
+.env.*
+*.env
+*.env.*
+
+# ==================================
+# DATABASE AND SECURITY FILES
+# ==================================
+*.pem
+*.key
+*credentials*.json
+*service-account*.json
+*.sqlite
+*.sqlite3
+
+# ==================================
+# PRIVATE OR LARGE DATASETS
+# ==================================
+backend/data/
+
+# ==================================
+# PYTHON
+# ==================================
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+
+# ==================================
+# NEXT.JS
+# ==================================
+node_modules/
+.next/
+out/
+
+# ==================================
+# LOCAL FILES AND LOGS
+# ==================================
+.DS_Store
+*.log
+*.bak

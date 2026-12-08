@@ -1,17 +1,20 @@
+
 import type {
   FoodAccessResult,
+  GeocodeResult,
   NearbyResource,
   ResourceType,
 } from "@/types/api";
 
-
-// Keep the backend address in one place, with a local default for development.
+// Backend API address.
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ??
   "http://127.0.0.1:8000";
 
+// ------------------------------------------
+// 1. Get real USDA food-access classification
+// ------------------------------------------
 
-// Ask the backend which stored food-access area covers the selected point.
 export async function getFoodAccess(
   latitude: number,
   longitude: number
@@ -22,14 +25,13 @@ export async function getFoodAccess(
   });
 
   const response = await fetch(
-    `${API_BASE_URL}/api/food-access?${params.toString()}`
+    `${API_BASE_URL}/api/food-access/real?${params.toString()}`
   );
 
   if (!response.ok) {
-    // Missing coverage means the dataset cannot classify this location.
     if (response.status === 404) {
       throw new Error(
-        "No food-access data covers this location."
+        "No USDA food-access data covers this location."
       );
     }
 
@@ -41,6 +43,9 @@ export async function getFoodAccess(
   return response.json();
 }
 
+// ------------------------------------------
+// 2. Get nearby real food resources
+// ------------------------------------------
 
 type NearbyResourceOptions = {
   radius?: number;
@@ -48,8 +53,6 @@ type NearbyResourceOptions = {
   limit?: number;
 };
 
-
-// Share request construction here so UI components only need coordinates and optional filters.
 export async function getNearbyResources(
   latitude: number,
   longitude: number,
@@ -68,17 +71,49 @@ export async function getNearbyResources(
     limit: limit.toString(),
   });
 
+  // Add resource type BEFORE making the request.
   if (type) {
     params.set("type", type);
   }
 
+  // Get SNAP retailers and assistance sites.
   const response = await fetch(
-    `${API_BASE_URL}/api/resources/nearby?${params.toString()}`
+    `${API_BASE_URL}/api/resources/combined/nearby?${params.toString()}`
   );
 
   if (!response.ok) {
     throw new Error(
       "Unable to load nearby food resources."
+    );
+  }
+
+  return response.json();
+}
+
+// ------------------------------------------
+// 3. Convert street address into coordinates
+// ------------------------------------------
+
+export async function geocodeAddress(
+  address: string
+): Promise<GeocodeResult> {
+  const params = new URLSearchParams({
+    address: address.trim(),
+  });
+
+  const response = await fetch(
+    `${API_BASE_URL}/api/geocode?${params.toString()}`
+  );
+
+  if (response.status === 404) {
+    throw new Error(
+      "No matching address was found. Check the street, city, and state."
+    );
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      "Unable to look up this address right now. Please try again."
     );
   }
 

@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 
 import ResourceMap from "@/components/ResourceMap";
 
 import {
+  geocodeAddress,
   getFoodAccess,
   getNearbyResources,
 } from "@/lib/api";
@@ -78,6 +80,15 @@ export default function Home() {
 
   const [radius, setRadius] =
     useState<SearchRadius>(10);
+
+  // Address search uses the same coordinates-based flow as browser GPS.
+  const [addressQuery, setAddressQuery] = useState("");
+  const [addressLoading, setAddressLoading] = useState(false);
+  const [addressError, setAddressError] = useState<string | null>(null);
+  const [matchedAddress, setMatchedAddress] = useState<string | null>(null);
+
+  // Ignore late responses if a different location is selected meanwhile.
+  const locationRequestId = useRef(0);
 
   // ----------------------------------
   // Food-access search
@@ -184,10 +195,57 @@ export default function Home() {
   }, [coordinates, radius, resourceFilter]);
 
   // ----------------------------------
+  // Address search
+  // ----------------------------------
+
+  async function handleAddressSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const address = addressQuery.trim();
+    if (!address) return;
+
+    const requestId = ++locationRequestId.current;
+
+    setAddressLoading(true);
+    setAddressError(null);
+    setLocationError(null);
+    setLocationLoading(false);
+
+    try {
+      const match = await geocodeAddress(address);
+
+      if (requestId !== locationRequestId.current) return;
+
+      setMatchedAddress(match.matchedAddress);
+      setCoordinates({
+        latitude: match.latitude,
+        longitude: match.longitude,
+      });
+    } catch (error) {
+      if (requestId !== locationRequestId.current) return;
+
+      setAddressError(
+        error instanceof Error
+          ? error.message
+          : "Unable to look up that address. Please try again."
+      );
+    } finally {
+      if (requestId === locationRequestId.current) {
+        setAddressLoading(false);
+      }
+    }
+  }
+
+  // ----------------------------------
   // Mock location
   // ----------------------------------
 
   function handleMockLocation() {
+    locationRequestId.current += 1;
+    setAddressLoading(false);
+    setAddressError(null);
+    setMatchedAddress(null);
+    setLocationLoading(false);
     setLocationError(null);
     setCoordinates({ ...TEST_LOCATION });
   }
@@ -197,6 +255,9 @@ export default function Home() {
   // ----------------------------------
 
   function handleCurrentLocation() {
+    const requestId = ++locationRequestId.current;
+    setAddressLoading(false);
+    setAddressError(null);
     setLocationError(null);
 
     if (!window.isSecureContext) {
@@ -217,6 +278,9 @@ export default function Home() {
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
+        if (requestId !== locationRequestId.current) return;
+
+        setMatchedAddress(null);
         setCoordinates({
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
@@ -226,6 +290,8 @@ export default function Home() {
       },
 
       (error) => {
+        if (requestId !== locationRequestId.current) return;
+
         setLocationLoading(false);
 
         switch (error.code) {
@@ -274,8 +340,8 @@ export default function Home() {
           </h1>
 
           <p className="mt-3 text-gray-600">
-            Check food access and find nearby food
-            assistance resources.
+            Check USDA food-access classifications and find real
+            SNAP-authorized retailers near a selected location.
           </p>
         </header>
 
@@ -286,6 +352,51 @@ export default function Home() {
           <h2 className="text-xl font-semibold text-gray-900">
             Find resources near you
           </h2>
+
+          {/* Enter a complete U.S. street address */}
+          <form onSubmit={handleAddressSearch} className="mt-5">
+            <label
+              htmlFor="address-search"
+              className="block text-sm font-medium text-gray-700"
+            >
+              Search by Street Address
+            </label>
+
+            <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+              <input
+                id="address-search"
+                name="address"
+                type="search"
+                value={addressQuery}
+                onChange={(event) => setAddressQuery(event.target.value)}
+                placeholder="4600 Silver Hill Rd, Washington, DC 20233"
+                autoComplete="street-address"
+                minLength={5}
+                maxLength={100}
+                required
+                className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white p-3 text-gray-900"
+              />
+
+              <button
+                type="submit"
+                disabled={addressLoading || !addressQuery.trim()}
+                className="rounded-lg bg-blue-700 px-5 py-3 font-medium text-white disabled:opacity-50"
+              >
+                {addressLoading ? "Finding address..." : "Search Address"}
+              </button>
+            </div>
+
+            <p className="mt-2 text-sm text-gray-500">
+              Enter a U.S. street number, street, city, and state.
+              ZIP code is optional.
+            </p>
+
+            {addressError && (
+              <p role="alert" className="mt-3 rounded-lg bg-red-50 p-4 text-red-700">
+                {addressError}
+              </p>
+            )}
+          </form>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
 
@@ -307,6 +418,7 @@ export default function Home() {
                 }
                 className="w-full rounded-lg border border-gray-300 bg-white p-3 text-gray-900"
               >
+                
                 <option value="ALL">
                   All Resources
                 </option>
@@ -316,12 +428,13 @@ export default function Home() {
                 </option>
 
                 <option value="FOOD_BANK">
-                  Food Banks
+                  Food Bank Facilities
                 </option>
 
                 <option value="SNAP_RETAILER">
                   SNAP Retailers
                 </option>
+
               </select>
             </div>
 
@@ -370,7 +483,7 @@ export default function Home() {
               onClick={handleMockLocation}
               className="rounded-lg border border-gray-300 px-5 py-3 font-medium text-gray-800"
             >
-              Use Mock Test Location
+              Use Pine Bluff Test Location
             </button>
 
           </div>
@@ -392,6 +505,12 @@ export default function Home() {
               Selected Location
             </h2>
 
+            {matchedAddress && (
+              <p className="mt-3 text-gray-700">
+                <strong>Matched address:</strong> {matchedAddress}
+              </p>
+            )}
+
             <p className="mt-3 text-gray-600">
               Latitude: {coordinates.latitude.toFixed(5)}
             </p>
@@ -411,6 +530,11 @@ export default function Home() {
             <h2 className="text-xl font-semibold text-gray-900">
               Food Access Status
             </h2>
+
+            <p className="mt-2 text-sm text-gray-600">
+              Food-access classification: USDA ERS 2025 SNAP-authorized
+              Retailer Access Map (2020 Census tract geography).
+            </p>
 
             {foodLoading && (
               <p className="mt-4 text-gray-600">
@@ -440,13 +564,16 @@ export default function Home() {
                   className={`mt-4 rounded-lg p-4 ${
                     foodAccess.isFoodDesert
                       ? "bg-amber-50"
-                      : "bg-green-50"
+                      : "bg-gray-100"
                   }`}
                 >
                   <p className="font-semibold text-gray-900">
                     {foodAccess.isFoodDesert
-                      ? "Limited Food Access Area"
-                      : "Adequate Food Access"}
+                      ? "USDA: Low-Income and Low-Access Tract"
+                      : "Not Flagged by the Selected USDA Measure"}
+                  </p>
+                  <p className="mt-2 text-sm text-gray-700">
+                    {foodAccess.classification}
                   </p>
                 </div>
 
@@ -455,17 +582,33 @@ export default function Home() {
                     <strong>Area:</strong>{" "}
                     {foodAccess.areaName}
                   </p>
-
                   <p>
-                    <strong>Classification:</strong>{" "}
-                    {foodAccess.classification}
-                  </p>
-
-                  <p>
-                    <strong>Tract:</strong>{" "}
+                    <strong>Census Tract:</strong>{" "}
                     {foodAccess.tractId ?? "N/A"}
                   </p>
+                  {foodAccess.source && (
+                    <p>
+                      <strong>Data Source:</strong>{" "}
+                      {foodAccess.source}
+                    </p>
+                  )}
+                  {foodAccess.sourceYear != null && (
+                    <p>
+                      <strong>Data Year:</strong>{" "}
+                      {foodAccess.sourceYear}
+                    </p>
+                  )}
+                  {foodAccess.indicator && (
+                    <p>
+                      <strong>USDA Indicator:</strong>{" "}
+                      {foodAccess.indicator}
+                    </p>
+                  )}
                 </div>
+                <p className="mt-4 text-sm text-gray-600">
+                  This is a tract-level result for one USDA indicator.
+                  Not being flagged does not guarantee adequate food access.
+                </p>
               </>
             )}
 
@@ -482,7 +625,8 @@ export default function Home() {
             </h2>
 
             <p className="mb-4 mt-2 text-gray-600">
-              View your selected location and nearby resources.
+              Map markers show real USDA-listed SNAP-authorized retailers
+              for the selected area. Store details may change.
             </p>
 
             <div className="overflow-hidden rounded-xl">
@@ -505,6 +649,18 @@ export default function Home() {
               Nearby Resources
             </h2>
 
+            
+            <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+              SNAP retailer locations come from USDA FNS.
+              Food pantry and food bank locations come from
+              reviewed directory listings. Pantry hours and
+              services are not independently confirmed.
+              Please contact organizations before visiting.
+              Some food bank facilities may not provide
+              direct public food pickup.
+            </p>
+
+
             {resourcesLoading && (
               <p className="mt-4 text-gray-600">
                 Searching for nearby resources...
@@ -520,7 +676,7 @@ export default function Home() {
             {!resourcesLoading && !resourcesError && (
               <p className="mt-2 text-gray-600">
                 {resources.length} resources found within{" "}
-                {radius} miles.
+                {radius} miles (straight-line distance).
               </p>
             )}
 
@@ -528,9 +684,9 @@ export default function Home() {
               !resourcesError &&
               resources.length === 0 && (
                 <p className="mt-4 rounded-lg bg-white p-6 text-gray-600">
-                  No matching resources were found.
-                  Try increasing the radius or choosing
-                  a different resource type.
+                  No resources were found in the imported dataset
+                  for this location and radius. Try increasing the radius.
+                  Data is currently limited to Arkansas.
                 </p>
               )}
 
@@ -555,6 +711,7 @@ export default function Home() {
                           {formatResourceType(
                             resource.resourceType
                           )}
+                          {resource.storeType ? ` · ${resource.storeType}` : ""}
                         </p>
                       </div>
 
@@ -573,6 +730,12 @@ export default function Home() {
                         ]
                           .filter(Boolean)
                           .join(", ")}
+                      </p>
+                    )}
+
+                    {resource.source && (
+                      <p className="mt-2 text-xs text-gray-500">
+                        Source: {resource.source}
                       </p>
                     )}
 
