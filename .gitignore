@@ -66,3 +66,6 @@ out/
 .DS_Store
 *.log
 *.bak
+
+# Keep local SQL scripts off GitHub
+/sql/
