@@ -116,8 +116,7 @@ export default function MobileDistributions({
         Upcoming Mobile Food Distributions
       </h2>
       <p className="mt-2 text-sm text-gray-600">
-        Confirmed, recently reviewed distribution schedules within {radius} miles
-        (straight-line distance). Events are removed after their end time.
+        Upcoming distributions within {radius} miles (straight-line search radius). Check the organizer before visiting.
       </p>
 
       {loading && (

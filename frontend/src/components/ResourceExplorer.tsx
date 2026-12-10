@@ -117,7 +117,7 @@ export default function ResourceExplorer({
       </div>
 
       <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-        Locations are from USDA SNAP data and reviewed organization directories. Hours and available services may change; call ahead. Food-bank facilities might not serve walk-in visitors.
+        Listings come from USDA and food-assistance directories. Call ahead to confirm availability; regional food banks may not offer walk-in pickup.
       </div>
 
       {loading && (

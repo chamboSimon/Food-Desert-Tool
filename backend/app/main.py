@@ -13,8 +13,6 @@ from app.api.combined_resources import (
 )
 
 from app.api.mobile_distribution_events import router as mobile_events_router
-from app.api.food_access import router as food_access_router
-from app.api.resources import router as resources_router
 from app.db import engine
 
 from app.api.geocode import router as geocode_router
@@ -35,9 +33,7 @@ app.add_middleware(
 )
 
 
-# Register the two lookups used by the main search page.
-app.include_router(food_access_router)
-app.include_router(resources_router)
+# Register only the real-data search and event routes.
 app.include_router(geocode_router)
 app.include_router(real_food_access_router)
 app.include_router(real_snap_resources_router)

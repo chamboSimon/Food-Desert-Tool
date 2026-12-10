@@ -24,10 +24,6 @@ type ResourceFilter = "ALL" | ResourceType;
 
 type SearchRadius = 2 | 5 | 10 | 25;
 
-const TEST_LOCATION: Coordinates = {
-  latitude: 34.22,
-  longitude: -92.05,
-};
 
 export default function Home() {
   // ----------------------------------
@@ -227,20 +223,6 @@ export default function Home() {
   }
 
   // ----------------------------------
-  // Mock location
-  // ----------------------------------
-
-  function handleMockLocation() {
-    locationRequestId.current += 1;
-    setAddressLoading(false);
-    setAddressError(null);
-    setMatchedAddress(null);
-    setLocationLoading(false);
-    setLocationError(null);
-    setCoordinates({ ...TEST_LOCATION });
-  }
-
-  // ----------------------------------
   // Browser geolocation
   // ----------------------------------
 
@@ -316,18 +298,17 @@ export default function Home() {
             Food Access Finder
           </h1>
 
-          <p className="mt-3 text-gray-600">
-  Explore USDA food-access classifications, find nearby
-  SNAP-authorized retailers, food pantries, and food bank
-  facilities, and discover upcoming mobile food distributions.
-</p>
+          <p className="mt-3 max-w-2xl text-gray-600">Find nearby SNAP retailers, food pantries, food banks, and upcoming food distributions. Explore food access in your area.</p>
         </header>
 
-        <nav aria-label="Jump to page sections" className="mb-6 flex flex-wrap gap-2 text-sm">
-          <a href="#search-resources" className="rounded-full bg-blue-700 px-4 py-2.5 font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Search</a>
-          <a href="#resource-map" className="rounded-full border border-gray-300 bg-white px-4 py-2.5 font-semibold text-gray-800 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Map</a>
-          <a href="#nearby-resources" className="rounded-full border border-gray-300 bg-white px-4 py-2.5 font-semibold text-gray-800 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Results</a>
-          <a href="#mobile-events" className="rounded-full border border-gray-300 bg-white px-4 py-2.5 font-semibold text-gray-800 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Distributions</a>
+        <nav aria-label="Page sections" className="mb-6 flex flex-wrap gap-2 text-sm">
+          {coordinates && (
+            <>
+              <a href="#resource-map" className="rounded-full border border-gray-300 bg-white px-4 py-2.5 font-semibold text-gray-800 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-blue-700">Map</a>
+              <a href="#nearby-resources" className="rounded-full border border-gray-300 bg-white px-4 py-2.5 font-semibold text-gray-800 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-blue-700">Resources</a>
+              <a href="#mobile-events" className="rounded-full border border-gray-300 bg-white px-4 py-2.5 font-semibold text-gray-800 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-blue-700">Distributions</a>
+            </>
+          )}
         </nav>
 
         {/* Search and filters */}
@@ -353,7 +334,7 @@ export default function Home() {
                 type="search"
                 value={addressQuery}
                 onChange={(event) => setAddressQuery(event.target.value)}
-                placeholder="4600 Silver Hill Rd, Washington, DC 20233"
+                placeholder="901 S Blake St, Pine Bluff, AR 71603"
                 autoComplete="street-address"
                 minLength={5}
                 maxLength={100}
@@ -370,10 +351,7 @@ export default function Home() {
               </button>
             </div>
 
-            <p className="mt-2 text-sm text-gray-500">
-              Enter a U.S. street number, street, city, and state. ZIP code is
-              optional.
-            </p>
+            <p className="mt-2 text-sm text-gray-500">Enter a street address to find nearby food resources. ZIP code is optional.</p>
 
             {addressError && (
               <p
@@ -447,14 +425,6 @@ export default function Home() {
                 ? "Finding your location..."
                 : "Use My Current Location"}
             </button>
-
-            <button
-              type="button"
-              onClick={handleMockLocation}
-              className="rounded-lg border border-gray-300 px-5 py-3 font-medium text-gray-800"
-            >
-              Use Pine Bluff Test Location
-            </button>
           </div>
 
           {locationError && (
@@ -467,26 +437,12 @@ export default function Home() {
 )}
         </section>
 
-        {/* Selected location */}
-
+        {/* CLEANUP_PUBLIC_UI_V1: location confirmation without debug information */}
         {coordinates && (
-          <section className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-semibold text-gray-900">
-              Selected Location
-            </h2>
-
-            {matchedAddress && (
-              <p className="mt-3 text-gray-700">
-                <strong>Matched address:</strong> {matchedAddress}
-              </p>
-            )}
-
-            <p className="mt-3 text-gray-600">
-              Latitude: {coordinates.latitude.toFixed(5)}
-            </p>
-
-            <p className="text-gray-600">
-              Longitude: {coordinates.longitude.toFixed(5)}
+          <section className="mt-8 rounded-2xl bg-white p-4 shadow-sm sm:p-6" aria-labelledby="selected-location-heading">
+            <h2 id="selected-location-heading" className="text-lg font-semibold text-gray-900">Your search area</h2>
+            <p className="mt-2 text-gray-700">
+              {matchedAddress || "Using your current location"}
             </p>
           </section>
         )}
@@ -499,10 +455,7 @@ export default function Home() {
               Food Access Status
             </h2>
 
-            <p className="mt-2 text-sm text-gray-600">
-              Food-access classification: USDA ERS 2025 SNAP-authorized Retailer
-              Access Map (2020 Census tract geography).
-            </p>
+            <p className="mt-2 text-sm text-gray-600">USDA food-access classification for the selected Census tract.</p>
 
             {foodLoading && (
               <div
@@ -559,7 +512,9 @@ export default function Home() {
                   </p>
                 </div>
 
-                <div className="mt-4 space-y-2 text-gray-600">
+                <details className="mt-4 text-sm text-gray-600">
+                  <summary className="cursor-pointer font-semibold text-blue-700">How this result was determined</summary>
+                  <div className="mt-3 space-y-2">
                   <p>
                     <strong>Area:</strong> {foodAccess.areaName}
                   </p>
@@ -582,6 +537,7 @@ export default function Home() {
                     </p>
                   )}
                 </div>
+                </details>
                 <p className="mt-4 text-sm text-gray-600">
                   This is a tract-level result for one USDA indicator. Not being
                   flagged does not guarantee adequate food access.
@@ -599,12 +555,7 @@ export default function Home() {
               Resource Map
             </h2>
 
-            <p className="mb-4 mt-2 text-gray-600">
-  Map markers show SNAP-authorized retailers, food pantries,
-  and food bank facilities near your selected location.
-  Locations and services may change. Contact providers
-  before visiting.
-</p>
+            <p className="mb-4 mt-2 text-gray-600">Select a map marker to view a location and open directions.</p>
 
             <div className="overflow-hidden rounded-xl">
               <ResourceMap
@@ -643,17 +594,4 @@ export default function Home() {
       </div>
     </main>
   );
-}
-
-function formatResourceType(type: NearbyResource["resourceType"]) {
-  switch (type) {
-    case "FOOD_PANTRY":
-      return "Food Pantry";
-
-    case "FOOD_BANK":
-      return "Food Bank";
-
-    case "SNAP_RETAILER":
-      return "SNAP Retailer";
-  }
 }

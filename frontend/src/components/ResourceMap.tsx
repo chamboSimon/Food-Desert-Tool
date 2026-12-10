@@ -148,11 +148,13 @@ export default function ResourceMap({
         );
 
 
-      // Each resource gets a category-colored marker and a popup with the available details.
+      // Each resource gets a category-colored marker and a popup showing its name and address.
 
       for (const resource of resources) {
         const popup =
           document.createElement("div");
+        popup.style.fontWeight = "700";
+        popup.style.color = "#111827";
 
 
         const title =
@@ -163,58 +165,6 @@ export default function ResourceMap({
           resource.name;
 
         popup.appendChild(title);
-
-
-        const type =
-          document.createElement("div");
-
-        type.textContent =
-          formatResourceType(
-            resource.resourceType
-          );
-
-        popup.appendChild(type);
-
-
-        const distance =
-          document.createElement("div");
-
-        distance.textContent =
-          `${resource.distanceMiles.toFixed(
-            2
-          )} miles away`;
-
-        // DEMO_DIRECTIONS_LINKS
-        distance.textContent = `${resource.distanceMiles.toFixed(2)} miles straight-line`;
-        popup.appendChild(distance);
-
-        const directions = document.createElement("div");
-        directions.style.display = "flex";
-        directions.style.flexWrap = "wrap";
-        directions.style.gap = "10px";
-        directions.style.marginTop = "8px";
-        const googleDirections = document.createElement("a");
-        googleDirections.textContent = "Google Maps ↗";
-        const googleParams = new URLSearchParams({
-          api: "1",
-          destination: `${resource.latitude},${resource.longitude}`,
-          travelmode: "driving",
-        });
-        googleDirections.href = `https://www.google.com/maps/dir/?${googleParams.toString()}`;
-        googleDirections.target = "_blank";
-        googleDirections.rel = "noopener noreferrer";
-        googleDirections.style.color = "#1d4ed8";
-        googleDirections.style.textDecoration = "underline";
-        const appleDirections = document.createElement("a");
-        appleDirections.textContent = "Apple Maps ↗";
-        const appleParams = new URLSearchParams({ daddr: `${resource.latitude},${resource.longitude}`, dirflg: "d" });
-        appleDirections.href = `https://maps.apple.com/?${appleParams.toString()}`;
-        appleDirections.target = "_blank";
-        appleDirections.rel = "noopener noreferrer";
-        appleDirections.style.color = "#1d4ed8";
-        appleDirections.style.textDecoration = "underline";
-        directions.append(googleDirections, appleDirections);
-        popup.appendChild(directions);
 
 
         if (resource.address) {
@@ -244,17 +194,6 @@ export default function ResourceMap({
               .join(", ");
 
           popup.appendChild(cityState);
-        }
-
-
-        if (resource.hours) {
-          const hours =
-            document.createElement("div");
-
-          hours.textContent =
-            `Hours: ${resource.hours}`;
-
-          popup.appendChild(hours);
         }
 
 
@@ -393,22 +332,6 @@ export default function ResourceMap({
 
     </div>
   );
-}
-
-
-function formatResourceType(
-  type: NearbyResource["resourceType"]
-) {
-  switch (type) {
-    case "FOOD_PANTRY":
-      return "Food Pantry";
-
-    case "FOOD_BANK":
-      return "Food Bank";
-
-    case "SNAP_RETAILER":
-      return "SNAP Retailer";
-  }
 }
 
 
