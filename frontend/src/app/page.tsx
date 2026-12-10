@@ -4,12 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import ResourceMap from "@/components/ResourceMap";
+import MobileDistributions from "@/components/MobileDistributions";
+import ResourceExplorer from "@/components/ResourceExplorer";
 
-import {
-  geocodeAddress,
-  getFoodAccess,
-  getNearbyResources,
-} from "@/lib/api";
+import { geocodeAddress, getFoodAccess, getNearbyResources } from "@/lib/api";
 
 import type {
   FoodAccessResult,
@@ -36,50 +34,45 @@ export default function Home() {
   // Location state
   // ----------------------------------
 
-  const [coordinates, setCoordinates] =
-    useState<Coordinates | null>(null);
+  const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
 
-  const [locationLoading, setLocationLoading] =
-    useState(false);
+  const [locationLoading, setLocationLoading] = useState(false);
 
-  const [locationError, setLocationError] =
-    useState<string | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
 
   // ----------------------------------
   // Food-access state
   // ----------------------------------
 
-  const [foodAccess, setFoodAccess] =
-    useState<FoodAccessResult | null>(null);
+  const [foodAccess, setFoodAccess] = useState<FoodAccessResult | null>(null);
 
-  const [foodLoading, setFoodLoading] =
-    useState(false);
+  const [foodLoading, setFoodLoading] = useState(false);
 
-  const [foodError, setFoodError] =
-    useState<string | null>(null);
+  const [foodError, setFoodError] = useState<string | null>(null);
+
+  // ----------------------------------
+  // Retry keys to force re-rendering of child components when location changes
+  // ----------------------------------
+  const [foodRetryKey, setFoodRetryKey] = useState(0);
+  const [resourcesRetryKey, setResourcesRetryKey] = useState(0);
 
   // ----------------------------------
   // Resource state
   // ----------------------------------
 
-  const [resources, setResources] =
-    useState<NearbyResource[]>([]);
+  const [resources, setResources] = useState<NearbyResource[]>([]);
 
-  const [resourcesLoading, setResourcesLoading] =
-    useState(false);
+  const [resourcesLoading, setResourcesLoading] = useState(false);
 
-  const [resourcesError, setResourcesError] =
-    useState<string | null>(null);
+  const [resourcesError, setResourcesError] = useState<string | null>(null);
 
   // ----------------------------------
   // Filter state
   // ----------------------------------
 
-  const [resourceFilter, setResourceFilter] =
-    useState<ResourceFilter>("ALL");
+  const [resourceFilter, setResourceFilter] = useState<ResourceFilter>("ALL");
 
-  const [radius, setRadius] =
-    useState<SearchRadius>(10);
+  const [radius, setRadius] = useState<SearchRadius>(10);
 
   // Address search uses the same coordinates-based flow as browser GPS.
   const [addressQuery, setAddressQuery] = useState("");
@@ -110,7 +103,7 @@ export default function Home() {
       try {
         const result = await getFoodAccess(
           coordinates.latitude,
-          coordinates.longitude
+          coordinates.longitude,
         );
 
         if (!cancelled) {
@@ -121,7 +114,7 @@ export default function Home() {
           setFoodError(
             error instanceof Error
               ? error.message
-              : "Food-access information is unavailable."
+              : "Food-access information is unavailable.",
           );
         }
       } finally {
@@ -136,7 +129,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [coordinates]);
+  }, [coordinates, foodRetryKey]);
 
   // ----------------------------------
   // Resource search
@@ -161,12 +154,9 @@ export default function Home() {
           coordinates.longitude,
           {
             radius,
-            type:
-              resourceFilter === "ALL"
-                ? undefined
-                : resourceFilter,
+            type: resourceFilter === "ALL" ? undefined : resourceFilter,
             limit: 50,
-          }
+          },
         );
 
         if (!cancelled) {
@@ -177,7 +167,7 @@ export default function Home() {
           setResourcesError(
             error instanceof Error
               ? error.message
-              : "Unable to load nearby resources."
+              : "Unable to load nearby resources.",
           );
         }
       } finally {
@@ -192,7 +182,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [coordinates, radius, resourceFilter]);
+  }, [coordinates, radius, resourceFilter, resourcesRetryKey]);
 
   // ----------------------------------
   // Address search
@@ -227,7 +217,7 @@ export default function Home() {
       setAddressError(
         error instanceof Error
           ? error.message
-          : "Unable to look up that address. Please try again."
+          : "Unable to look up that address. Please try again.",
       );
     } finally {
       if (requestId === locationRequestId.current) {
@@ -261,16 +251,12 @@ export default function Home() {
     setLocationError(null);
 
     if (!window.isSecureContext) {
-      setLocationError(
-        "Location access requires HTTPS or localhost."
-      );
+      setLocationError("Location access requires HTTPS or localhost.");
       return;
     }
 
     if (!navigator.geolocation) {
-      setLocationError(
-        "Your browser does not support geolocation."
-      );
+      setLocationError("Your browser does not support geolocation.");
       return;
     }
 
@@ -296,27 +282,19 @@ export default function Home() {
 
         switch (error.code) {
           case 1:
-            setLocationError(
-              "Location permission was denied."
-            );
+            setLocationError("Location permission was denied.");
             break;
 
           case 2:
-            setLocationError(
-              "Your location is currently unavailable."
-            );
+            setLocationError("Your location is currently unavailable.");
             break;
 
           case 3:
-            setLocationError(
-              "The location request timed out."
-            );
+            setLocationError("The location request timed out.");
             break;
 
           default:
-            setLocationError(
-              "Unable to determine your location."
-            );
+            setLocationError("Unable to determine your location.");
         }
       },
 
@@ -324,31 +302,37 @@ export default function Home() {
         enableHighAccuracy: false,
         timeout: 60000,
         maximumAge: 300000,
-      }
+      },
     );
   }
 
   return (
     <main className="min-h-screen bg-gray-50">
-      <div className="mx-auto max-w-5xl px-6 py-12">
-
+      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
         {/* Header */}
 
         <header className="mb-10">
-          <h1 className="text-4xl font-bold text-gray-900">
+          <h1 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
             Food Access Finder
           </h1>
 
           <p className="mt-3 text-gray-600">
-            Check USDA food-access classifications and find real
-            SNAP-authorized retailers near a selected location.
-          </p>
+  Explore USDA food-access classifications, find nearby
+  SNAP-authorized retailers, food pantries, and food bank
+  facilities, and discover upcoming mobile food distributions.
+</p>
         </header>
+
+        <nav aria-label="Jump to page sections" className="mb-6 flex flex-wrap gap-2 text-sm">
+          <a href="#search-resources" className="rounded-full bg-blue-700 px-4 py-2.5 font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Search</a>
+          <a href="#resource-map" className="rounded-full border border-gray-300 bg-white px-4 py-2.5 font-semibold text-gray-800 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Map</a>
+          <a href="#nearby-resources" className="rounded-full border border-gray-300 bg-white px-4 py-2.5 font-semibold text-gray-800 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Results</a>
+          <a href="#mobile-events" className="rounded-full border border-gray-300 bg-white px-4 py-2.5 font-semibold text-gray-800 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Distributions</a>
+        </nav>
 
         {/* Search and filters */}
 
-        <section className="rounded-2xl bg-white p-6 shadow-sm">
-
+        <section id="search-resources" className="rounded-2xl bg-white p-6 shadow-sm">
           <h2 className="text-xl font-semibold text-gray-900">
             Find resources near you
           </h2>
@@ -374,7 +358,7 @@ export default function Home() {
                 minLength={5}
                 maxLength={100}
                 required
-                className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white p-3 text-gray-900"
+                className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white p-3 text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
               />
 
               <button
@@ -387,19 +371,21 @@ export default function Home() {
             </div>
 
             <p className="mt-2 text-sm text-gray-500">
-              Enter a U.S. street number, street, city, and state.
-              ZIP code is optional.
+              Enter a U.S. street number, street, city, and state. ZIP code is
+              optional.
             </p>
 
             {addressError && (
-              <p role="alert" className="mt-3 rounded-lg bg-red-50 p-4 text-red-700">
+              <p
+                role="alert"
+                className="mt-3 rounded-lg bg-red-50 p-4 text-red-700"
+              >
                 {addressError}
               </p>
             )}
           </form>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
-
             <div>
               <label
                 htmlFor="resource-type"
@@ -412,29 +398,17 @@ export default function Home() {
                 id="resource-type"
                 value={resourceFilter}
                 onChange={(event) =>
-                  setResourceFilter(
-                    event.target.value as ResourceFilter
-                  )
+                  setResourceFilter(event.target.value as ResourceFilter)
                 }
-                className="w-full rounded-lg border border-gray-300 bg-white p-3 text-gray-900"
+                className="w-full rounded-lg border border-gray-300 bg-white p-3 text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
               >
-                
-                <option value="ALL">
-                  All Resources
-                </option>
+                <option value="ALL">All Resources</option>
 
-                <option value="FOOD_PANTRY">
-                  Food Pantries
-                </option>
+                <option value="FOOD_PANTRY">Food Pantries</option>
 
-                <option value="FOOD_BANK">
-                  Food Bank Facilities
-                </option>
+                <option value="FOOD_BANK">Food Bank Facilities</option>
 
-                <option value="SNAP_RETAILER">
-                  SNAP Retailers
-                </option>
-
+                <option value="SNAP_RETAILER">SNAP Retailers</option>
               </select>
             </div>
 
@@ -450,9 +424,7 @@ export default function Home() {
                 id="search-radius"
                 value={radius}
                 onChange={(event) =>
-                  setRadius(
-                    Number(event.target.value) as SearchRadius
-                  )
+                  setRadius(Number(event.target.value) as SearchRadius)
                 }
                 className="w-full rounded-lg border border-gray-300 bg-white p-3 text-gray-900"
               >
@@ -462,11 +434,9 @@ export default function Home() {
                 <option value={25}>25 miles</option>
               </select>
             </div>
-
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-3">
-
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <button
               type="button"
               onClick={handleCurrentLocation}
@@ -485,22 +455,22 @@ export default function Home() {
             >
               Use Pine Bluff Test Location
             </button>
-
           </div>
 
           {locationError && (
-            <p className="mt-4 rounded-lg bg-red-50 p-4 text-red-700">
-              {locationError}
-            </p>
-          )}
-
+  <p
+    role="alert"
+    className="mt-4 rounded-lg bg-red-50 p-4 text-red-700"
+  >
+    {locationError}
+  </p>
+)}
         </section>
 
         {/* Selected location */}
 
         {coordinates && (
           <section className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
-
             <h2 className="text-xl font-semibold text-gray-900">
               Selected Location
             </h2>
@@ -518,7 +488,6 @@ export default function Home() {
             <p className="text-gray-600">
               Longitude: {coordinates.longitude.toFixed(5)}
             </p>
-
           </section>
         )}
 
@@ -526,35 +495,50 @@ export default function Home() {
 
         {coordinates && (
           <section className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
-
             <h2 className="text-xl font-semibold text-gray-900">
               Food Access Status
             </h2>
 
             <p className="mt-2 text-sm text-gray-600">
-              Food-access classification: USDA ERS 2025 SNAP-authorized
-              Retailer Access Map (2020 Census tract geography).
+              Food-access classification: USDA ERS 2025 SNAP-authorized Retailer
+              Access Map (2020 Census tract geography).
             </p>
 
             {foodLoading && (
-              <p className="mt-4 text-gray-600">
+              <div
+                role="status"
+                aria-live="polite"
+                className="mt-4 flex items-center gap-3 rounded-lg bg-blue-50 p-4 text-blue-900"
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-5 w-5 animate-spin rounded-full border-2 border-blue-200 border-t-blue-700"
+                />
                 Checking food-access information...
-              </p>
+              </div>
             )}
 
             {!foodLoading && foodError && (
-              <div className="mt-4 rounded-lg bg-gray-100 p-4">
+              <div 
+                role="alert"
+                className="mt-4 rounded-lg bg-gray-100 p-4">
                 <p className="font-semibold text-gray-900">
                   Food-access status unavailable
                 </p>
 
-                <p className="mt-2 text-gray-600">
-                  {foodError}
-                </p>
+                <p className="mt-2 text-gray-600">{foodError}</p>
 
                 <p className="mt-2 text-sm text-gray-600">
                   You can still search for nearby food resources.
                 </p>
+
+                <button
+                  type="button"
+                  onClick={() => setFoodRetryKey((value) => value + 1)}
+                  className="mt-4 rounded-lg bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                >
+                  Try Again
+                </button>
               </div>
             )}
 
@@ -562,9 +546,7 @@ export default function Home() {
               <>
                 <div
                   className={`mt-4 rounded-lg p-4 ${
-                    foodAccess.isFoodDesert
-                      ? "bg-amber-50"
-                      : "bg-gray-100"
+                    foodAccess.isFoodDesert ? "bg-amber-50" : "bg-gray-100"
                   }`}
                 >
                   <p className="font-semibold text-gray-900">
@@ -579,55 +561,50 @@ export default function Home() {
 
                 <div className="mt-4 space-y-2 text-gray-600">
                   <p>
-                    <strong>Area:</strong>{" "}
-                    {foodAccess.areaName}
+                    <strong>Area:</strong> {foodAccess.areaName}
                   </p>
                   <p>
-                    <strong>Census Tract:</strong>{" "}
-                    {foodAccess.tractId ?? "N/A"}
+                    <strong>Census Tract:</strong> {foodAccess.tractId ?? "N/A"}
                   </p>
                   {foodAccess.source && (
                     <p>
-                      <strong>Data Source:</strong>{" "}
-                      {foodAccess.source}
+                      <strong>Data Source:</strong> {foodAccess.source}
                     </p>
                   )}
                   {foodAccess.sourceYear != null && (
                     <p>
-                      <strong>Data Year:</strong>{" "}
-                      {foodAccess.sourceYear}
+                      <strong>Data Year:</strong> {foodAccess.sourceYear}
                     </p>
                   )}
                   {foodAccess.indicator && (
                     <p>
-                      <strong>USDA Indicator:</strong>{" "}
-                      {foodAccess.indicator}
+                      <strong>USDA Indicator:</strong> {foodAccess.indicator}
                     </p>
                   )}
                 </div>
                 <p className="mt-4 text-sm text-gray-600">
-                  This is a tract-level result for one USDA indicator.
-                  Not being flagged does not guarantee adequate food access.
+                  This is a tract-level result for one USDA indicator. Not being
+                  flagged does not guarantee adequate food access.
                 </p>
               </>
             )}
-
           </section>
         )}
 
         {/* Interactive map */}
 
         {coordinates && (
-          <section className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
-
+          <section id="resource-map" className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
             <h2 className="text-2xl font-semibold text-gray-900">
               Resource Map
             </h2>
 
             <p className="mb-4 mt-2 text-gray-600">
-              Map markers show real USDA-listed SNAP-authorized retailers
-              for the selected area. Store details may change.
-            </p>
+  Map markers show SNAP-authorized retailers, food pantries,
+  and food bank facilities near your selected location.
+  Locations and services may change. Contact providers
+  before visiting.
+</p>
 
             <div className="overflow-hidden rounded-xl">
               <ResourceMap
@@ -636,137 +613,39 @@ export default function Home() {
                 resources={resources}
               />
             </div>
-
           </section>
         )}
 
-        {/* Nearby resource cards */}
-
+        {/* Nearby resource cards: interactive explorer with directions */}
         {coordinates && (
-          <section className="mt-8">
-
-            <h2 className="text-2xl font-semibold text-gray-900">
-              Nearby Resources
-            </h2>
-
-            
-            <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-              SNAP retailer locations come from USDA FNS.
-              Food pantry and food bank locations come from
-              reviewed directory listings. Pantry hours and
-              services are not independently confirmed.
-              Please contact organizations before visiting.
-              Some food bank facilities may not provide
-              direct public food pickup.
-            </p>
-
-
-            {resourcesLoading && (
-              <p className="mt-4 text-gray-600">
-                Searching for nearby resources...
-              </p>
-            )}
-
-            {!resourcesLoading && resourcesError && (
-              <div className="mt-4 rounded-lg bg-red-50 p-4 text-red-700">
-                {resourcesError}
-              </div>
-            )}
-
-            {!resourcesLoading && !resourcesError && (
-              <p className="mt-2 text-gray-600">
-                {resources.length} resources found within{" "}
-                {radius} miles (straight-line distance).
-              </p>
-            )}
-
-            {!resourcesLoading &&
-              !resourcesError &&
-              resources.length === 0 && (
-                <p className="mt-4 rounded-lg bg-white p-6 text-gray-600">
-                  No resources were found in the imported dataset
-                  for this location and radius. Try increasing the radius.
-                  Data is currently limited to Arkansas.
-                </p>
-              )}
-
-            <div className="mt-5 grid gap-4">
-
-              {!resourcesLoading &&
-                !resourcesError &&
-                resources.map((resource) => (
-                  <article
-                    key={resource.id}
-                    className="rounded-2xl bg-white p-6 shadow-sm"
-                  >
-
-                    <div className="flex items-start justify-between gap-4">
-
-                      <div>
-                        <h3 className="text-lg font-semibold text-gray-900">
-                          {resource.name}
-                        </h3>
-
-                        <p className="mt-1 text-sm text-gray-500">
-                          {formatResourceType(
-                            resource.resourceType
-                          )}
-                          {resource.storeType ? ` · ${resource.storeType}` : ""}
-                        </p>
-                      </div>
-
-                      <span className="whitespace-nowrap rounded-full bg-gray-100 px-3 py-1 text-sm text-gray-700">
-                        {resource.distanceMiles.toFixed(2)} mi
-                      </span>
-
-                    </div>
-
-                    {resource.address && (
-                      <p className="mt-4 text-gray-600">
-                        {[
-                          resource.address,
-                          resource.city,
-                          resource.state,
-                        ]
-                          .filter(Boolean)
-                          .join(", ")}
-                      </p>
-                    )}
-
-                    {resource.source && (
-                      <p className="mt-2 text-xs text-gray-500">
-                        Source: {resource.source}
-                      </p>
-                    )}
-
-                    {resource.hours && (
-                      <p className="mt-2 text-sm text-gray-600">
-                        Hours: {resource.hours}
-                      </p>
-                    )}
-
-                    {resource.phone && (
-                      <p className="mt-2 text-sm text-gray-600">
-                        Phone: {resource.phone}
-                      </p>
-                    )}
-
-                  </article>
-                ))}
-
-            </div>
-
-          </section>
+          <ResourceExplorer
+            key={`${coordinates.latitude}-${coordinates.longitude}-${radius}-${resourceFilter}`}
+            latitude={coordinates.latitude}
+            longitude={coordinates.longitude}
+            radius={radius}
+            resources={resources}
+            loading={resourcesLoading}
+            error={resourcesError}
+            onRetry={() => setResourcesRetryKey((value) => value + 1)}
+          />
         )}
 
+        {/* Mobile distributions */}
+        <div id="mobile-events" className="scroll-mt-6">
+        {coordinates && (
+          <MobileDistributions
+            latitude={coordinates.latitude}
+            longitude={coordinates.longitude}
+            radius={radius}
+          />
+        )}
+        </div>
       </div>
     </main>
   );
 }
 
-function formatResourceType(
-  type: NearbyResource["resourceType"]
-) {
+function formatResourceType(type: NearbyResource["resourceType"]) {
   switch (type) {
     case "FOOD_PANTRY":
       return "Food Pantry";

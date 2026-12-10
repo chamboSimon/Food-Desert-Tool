@@ -11,6 +11,8 @@ from app.api.real_snap_resources import (
 from app.api.combined_resources import (
     router as combined_resources_router,
 )
+
+from app.api.mobile_distribution_events import router as mobile_events_router
 from app.api.food_access import router as food_access_router
 from app.api.resources import router as resources_router
 from app.db import engine
@@ -40,6 +42,7 @@ app.include_router(geocode_router)
 app.include_router(real_food_access_router)
 app.include_router(real_snap_resources_router)
 app.include_router(combined_resources_router)
+app.include_router(mobile_events_router)
 
 
 @app.get("/")

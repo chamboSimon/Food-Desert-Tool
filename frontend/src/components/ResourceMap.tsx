@@ -184,7 +184,37 @@ export default function ResourceMap({
             2
           )} miles away`;
 
+        // DEMO_DIRECTIONS_LINKS
+        distance.textContent = `${resource.distanceMiles.toFixed(2)} miles straight-line`;
         popup.appendChild(distance);
+
+        const directions = document.createElement("div");
+        directions.style.display = "flex";
+        directions.style.flexWrap = "wrap";
+        directions.style.gap = "10px";
+        directions.style.marginTop = "8px";
+        const googleDirections = document.createElement("a");
+        googleDirections.textContent = "Google Maps ↗";
+        const googleParams = new URLSearchParams({
+          api: "1",
+          destination: `${resource.latitude},${resource.longitude}`,
+          travelmode: "driving",
+        });
+        googleDirections.href = `https://www.google.com/maps/dir/?${googleParams.toString()}`;
+        googleDirections.target = "_blank";
+        googleDirections.rel = "noopener noreferrer";
+        googleDirections.style.color = "#1d4ed8";
+        googleDirections.style.textDecoration = "underline";
+        const appleDirections = document.createElement("a");
+        appleDirections.textContent = "Apple Maps ↗";
+        const appleParams = new URLSearchParams({ daddr: `${resource.latitude},${resource.longitude}`, dirflg: "d" });
+        appleDirections.href = `https://maps.apple.com/?${appleParams.toString()}`;
+        appleDirections.target = "_blank";
+        appleDirections.rel = "noopener noreferrer";
+        appleDirections.style.color = "#1d4ed8";
+        appleDirections.style.textDecoration = "underline";
+        directions.append(googleDirections, appleDirections);
+        popup.appendChild(directions);
 
 
         if (resource.address) {
